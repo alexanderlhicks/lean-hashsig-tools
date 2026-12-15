@@ -51,14 +51,16 @@ def main():
         print(f"HashSigTools files match {previous}")
         return
 
-    rev = git("rev-parse", "--verify", f"{args.rev or 'HEAD'}^{{commit}}").decode().strip()
+    rev = git("rev-parse", "--verify", "--end-of-options", f"{args.rev or 'HEAD'}^{{commit}}").decode().strip()
     new = snapshot(rev)
+    for name in new.keys() - current.keys():
+        output = vendor / name
+        if output.exists() and output.read_bytes() != new[name]:
+            parser.error(f"refusing to overwrite {output}")
     for name in current.keys() - new.keys():
         (vendor / name).unlink()
     for name, data in new.items():
         output = vendor / name
-        if name not in current and output.exists() and output.read_bytes() != data:
-            parser.error(f"refusing to overwrite {output}")
         output.parent.mkdir(parents=True, exist_ok=True)
         if not output.exists() or output.read_bytes() != data:
             output.write_bytes(data)
