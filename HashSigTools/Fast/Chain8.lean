@@ -9,21 +9,32 @@ namespace FastKeccak.Chain8
 
 open Chain18
 
-@[inline] def nextState (ts : Eight Packed) (vs : Eight Node18) (i : Nat) : Eight.Wide :=
-  let blocks := ts.zipWith (fun t v ↦ chainBlock t i v) vs
-  Eight.permuteWide (Eight.interleave blocks)
+@[inline] def blocks (ts : Four Packed) (vs : Four Node18) (i : Nat) : Four Packed :=
+  ⟨chainBlock ts.a i vs.a, chainBlock ts.b i vs.b,
+   chainBlock ts.c i vs.c, chainBlock ts.d i vs.d⟩
+
+@[inline] def nextState (templates : Eight.Wide) (vs : Eight Node18) (i : Nat) : Eight.Wide :=
+  let ts := Eight.unpack templates
+  Eight.permuteWide (Eight.interleave ⟨blocks ts.lo vs.lo i, blocks ts.hi vs.hi i⟩)
 
 @[inline] def digests (w : Eight.Wide) : Eight Node18 :=
-  (Eight.unpack w).map digestNode
+  ⟨⟨digestNode (Eight.get0 w), digestNode (Eight.get1 w),
+    digestNode (Eight.get2 w), digestNode (Eight.get3 w)⟩,
+   ⟨digestNode (Eight.get4 w), digestNode (Eight.get5 w),
+    digestNode (Eight.get6 w), digestNode (Eight.get7 w)⟩⟩
 
-def continue8 (ts : Eight Packed) : Eight.Wide → Nat → Nat → Eight Node18
+/-- Keep templates interleaved as well as digest words. Only the step
+counter and the three digest lanes vary between steps. -/
+def continue8 (ts : Eight.Wide) : Eight.Wide → Nat → Nat → Eight Node18
   | w, _, 0 => digests w
   | w, i, n + 1 => continue8 ts (nextState ts (digests w) i) (i + 1) n
 
 def run (ts : Eight Packed) (vs : Eight Node18) (start count : Nat) : Eight Node18 :=
   match count with
   | 0 => vs
-  | n + 1 => continue8 ts (nextState ts vs start) (start + 1) n
+  | n + 1 =>
+    let ts := Eight.interleave ts
+    continue8 ts (nextState ts vs start) (start + 1) n
 
 @[inline] def templates (t : Nat → Packed) (j : Nat) : Four Packed :=
   ⟨t j, t (j + 1), t (j + 2), t (j + 3)⟩

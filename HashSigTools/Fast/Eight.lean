@@ -317,23 +317,31 @@ structure Wide where
   interleave ⟨⟨round (get0 w) rc, round (get1 w) rc, round (get2 w) rc, round (get3 w) rc⟩,
     ⟨round (get4 w) rc, round (get5 w) rc, round (get6 w) rc, round (get7 w) rc⟩⟩
 
-@[noinline] def pairRounds (a : Wide) (r0 r1 : UInt64) : Wide :=
+/-- The portable build keeps the round body small. On AVX-512 the native
+builder raises Lean's inlining threshold for this module so these pairs
+and groups of four can fuse into a single eight-round body. -/
+def pairRounds (a : Wide) (r0 r1 : UInt64) : Wide :=
   round8 (round8 a r0) r1
 
-/-- Group two pairs of rounds. Keeping each inlined body to two rounds
-reduces spills on targets with fewer vector registers.
-The fixed schedule avoids walking the boxed round constants at runtime. -/
-@[noinline] def wideRounds (a : Wide) (r0 r1 r2 r3 : UInt64) : Wide :=
+def wideRounds (a : Wide) (r0 r1 r2 r3 : UInt64) : Wide :=
   pairRounds (pairRounds a r0 r1) r2 r3
+
+set_option maxRecDepth 32768 in
+/-- Bound the size of the inlined round body even in the native build. -/
+@[noinline] def eightRounds (a : Wide) (r0 r1 r2 r3 r4 r5 r6 r7 : UInt64) : Wide :=
+  wideRounds (wideRounds a r0 r1 r2 r3) r4 r5 r6 r7
 
 /-- The state stays interleaved across all 24 rounds. -/
 @[inline] def permuteWide (w : Wide) : Wide :=
-  let w := wideRounds w 0x0000000000000001 0x0000000000008082 0x800000000000808A 0x8000000080008000
-  let w := wideRounds w 0x000000000000808B 0x0000000080000001 0x8000000080008081 0x8000000000008009
-  let w := wideRounds w 0x000000000000008A 0x0000000000000088 0x0000000080008009 0x000000008000000A
-  let w := wideRounds w 0x000000008000808B 0x800000000000008B 0x8000000000008089 0x8000000000008003
-  let w := wideRounds w 0x8000000000008002 0x8000000000000080 0x000000000000800A 0x800000008000000A
-  wideRounds w 0x8000000080008081 0x8000000000008080 0x0000000080000001 0x8000000080008008
+  let w := eightRounds w
+    0x0000000000000001 0x0000000000008082 0x800000000000808A 0x8000000080008000
+    0x000000000000808B 0x0000000080000001 0x8000000080008081 0x8000000000008009
+  let w := eightRounds w
+    0x000000000000008A 0x0000000000000088 0x0000000080008009 0x000000008000000A
+    0x000000008000808B 0x800000000000008B 0x8000000000008089 0x8000000000008003
+  eightRounds w
+    0x8000000000008002 0x8000000000000080 0x000000000000800A 0x800000008000000A
+    0x8000000080008081 0x8000000000008080 0x0000000080000001 0x8000000080008008
 
 @[inline] def permute8 (x : Eight Packed) : Eight Packed :=
   unpack (permuteWide (interleave x))

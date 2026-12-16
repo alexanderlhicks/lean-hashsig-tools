@@ -11,14 +11,14 @@ namespace FastKeccak.Chain8
 open Chain18
 
 private theorem nextState_eq (ts : Eight Packed) (vs : Eight Node18) (i : Nat) :
-    digests (nextState ts vs i) = ts.zipWith (fun t v ↦ chainStep t v i) vs := by
+    digests (nextState (Eight.interleave ts) vs i) = ts.zipWith (fun t v ↦ chainStep t v i) vs := by
   let blocks := ts.zipWith (fun t v ↦ chainBlock t i v) vs
   change (Eight.permute8 blocks).map digestNode = _
   rw [Eight.permute8_eq]
   simp only [blocks, Eight.map, Eight.zipWith, Four.map, Four.zipWith, chainStep]
 
 private theorem continue8_eq (ts : Eight Packed) (w : Eight.Wide) (i count : Nat) :
-    continue8 ts w i count =
+    continue8 (Eight.interleave ts) w i count =
       ts.zipWith (fun t v ↦ (List.range' i count).foldl (chainStep t) v) (digests w) := by
   induction count generalizing w i with
   | zero => rfl

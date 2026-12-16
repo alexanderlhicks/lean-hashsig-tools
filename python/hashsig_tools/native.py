@@ -14,8 +14,11 @@ def main():
     subprocess.run(["lake", "build", *targets], check=True)
     prefix = Path(subprocess.check_output(["lean", "--print-prefix"], text=True).strip())
     bindir = Path(".lake/build/bin")
-    # Use Lake's exact dependency closure and link flags. Compile the same generated C,
+    # Use Lake's exact dependency closure and link flags. Compile the same Lean sources,
     # without editing Lake's objects or affecting subsequent portable builds.
+    x86 = platform.machine() == "x86_64"
+    avx512 = x86 and "__AVX512F__" in subprocess.check_output(
+        [prefix / "bin/clang", "-march=native", "-dM", "-E", "-x", "c", "-"], input="", text=True)
     widths = {"Four": 256, "Eight": 512}
     with tempfile.TemporaryDirectory(dir=bindir) as tmp:
         objects = {}
@@ -31,7 +34,15 @@ def main():
                     source = Path(arg.strip('"').removesuffix(".o.export"))
                     obj = Path(tmp) / f"{kernel}.o"
                     arch = (["-march=native", f"-mprefer-vector-width={width}"]
-                            if platform.machine() == "x86_64" else ["-mcpu=native"])
+                            if x86 else ["-mcpu=native"])
+                    if kernel == "Eight" and avx512:
+                        # Keep the two-round portable schedule on narrower targets.
+                        # Use Lake's module settings, changing only the inlining threshold.
+                        setup = source.with_suffix(".setup.json")
+                        source = Path(tmp) / "Eight.c"
+                        lean = Path(__file__).resolve().parents[2] / "HashSigTools/Fast/Eight.lean"
+                        subprocess.run([prefix / "bin/lean", f"--setup={setup}", "-Dcompiler.small=50000",
+                                        "-c", source, lean], check=True)
                     subprocess.run(["leanc", "-c", str(source), "-o", str(obj), "-O3", "-DNDEBUG",
                                     "-DLEAN_EXPORTING", "-fPIC", "-ffunction-sections", "-fdata-sections",
                                     *arch, "-mllvm", "-slp-threshold=-1000",
