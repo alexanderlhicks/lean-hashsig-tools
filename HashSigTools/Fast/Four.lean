@@ -182,10 +182,14 @@ structure Wide where
 @[inline] def round4 (a : Wide) (rc : UInt64) : Wide :=
   interleave (round (get0 a) rc) (round (get1 a) rc) (round (get2 a) rc) (round (get3 a) rc)
 
-/-- Keep the four independent states in local lanes for four rounds per call.
+@[noinline] def pairRounds (a : Wide) (r0 r1 : UInt64) : Wide :=
+  round4 (round4 a r0) r1
+
+/-- Group two pairs of rounds. Keeping each inlined body to two rounds
+reduces spills on targets with fewer vector registers.
 The fixed schedule avoids walking the boxed round constants at runtime. -/
 @[noinline] def wideRounds (a : Wide) (r0 r1 r2 r3 : UInt64) : Wide :=
-  round4 (round4 (round4 (round4 a r0) r1) r2) r3
+  pairRounds (pairRounds a r0 r1) r2 r3
 
 /-- Transpose only on entry and exit. All 24 rounds keep the same layout. -/
 @[inline] def permute4 (x : Four Packed) : Four Packed :=
