@@ -12,17 +12,17 @@ abbrev Batch := Eight Node18
 abbrev Block := Nat → Node18 → Node18 → Packed
 
 /-- Only the bottom level invokes the WOTS generator. -/
-inductive Source where
-  | leaves (generate : Nat → Batch) (start : Nat)
-  | row (batches : List Batch)
+abbrev Source := Sum ((Nat → Batch) × Nat) (List Batch)
+
+def Source.leaves (generate : Nat → Batch) (start : Nat) : Source := .inl (generate, start)
 
 def next : Source → Batch × Source
-  | .leaves f start => (f start, .leaves f (start + 8))
-  | .row (x :: xs) => (x, .row xs)
-  | .row [] =>
+  | .inl (f, start) => (f start, .leaves f (start + 8))
+  | .inr (x :: xs) => (x, .inr xs)
+  | .inr [] =>
     let z : Node18 := ⟨0, 0, 0⟩
     let zs : Four Node18 := ⟨z, z, z, z⟩
-    (⟨zs, zs⟩, .row [])
+    (⟨zs, zs⟩, .inr [])
 
 @[inline] def indices (i : Nat) : Eight Nat :=
   ⟨⟨i, i+1, i+2, i+3⟩, ⟨i+4, i+5, i+6, i+7⟩⟩
@@ -75,6 +75,6 @@ def build {α : Type} (keep : Bool) (block : Nat → Block) (pick : Nat → Nat)
   | 0, _, src => finish (prepend (next src).1 []).toArray
   | n+1, z, src =>
     let row := reduceRow keep (block (z+1)) (2^n) 0 (pick z) src
-    save row.kept row.sibling (build keep block pick save finish n (z+1) (.row row.parents))
+    save row.kept row.sibling (build keep block pick save finish n (z+1) (.inr row.parents))
 
 end FastKeccak.Tree8

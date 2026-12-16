@@ -20,7 +20,7 @@ theorem read_leaves (generate : Nat → Batch) (f : Nat → Node18)
   induction n generalizing i with
   | zero => rfl
   | succ n ih =>
-    rw [read, next, Nat.succ_mul, h, ih]
+    rw [read, Source.leaves, next, Nat.succ_mul, h, ih]
     rfl
 
 def level (block : Block) (low : Array Node18) : Array Node18 :=
@@ -67,7 +67,7 @@ theorem hash_eq (xs : Eight Packed) : hash xs = xs.map (fun x ↦ digestNode (pe
 private theorem reduceRow_eq (keep : Bool) (block : Block) (n i j : Nat) (src : Source) :
     let low := read (n * 2) src
     let out := reduceRow keep block n i j src
-    read n (.row out.parents) = pairs block i low ∧
+    read n (.inr out.parents) = pairs block i low ∧
       out.kept = (if keep then low else []) ∧ out.sibling = low[j]? := by
   induction n generalizing i j src with
   | zero => simp [reduceRow, read, pairs]
