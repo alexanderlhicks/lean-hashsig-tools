@@ -20,6 +20,11 @@ def main():
     avx512 = x86 and "__AVX512F__" in subprocess.check_output(
         [prefix / "bin/clang", "-march=native", "-dM", "-E", "-x", "c", "-"], input="", text=True)
     widths = {"Four": 256, "Eight": 512}
+    # The same Lean proof covers both values of the chain batch option.
+    options = {}
+    if avx512:
+        widths["Chain8"] = 512
+        options = {"Eight": "-Dcompiler.small=50000", "Chain8": "-Dweak.hashsig.eightChains=true"}
     with tempfile.TemporaryDirectory(dir=bindir) as tmp:
         objects = {}
         for name in targets:
@@ -35,13 +40,12 @@ def main():
                     obj = Path(tmp) / f"{kernel}.o"
                     arch = (["-march=native", f"-mprefer-vector-width={width}"]
                             if x86 else ["-mcpu=native"])
-                    if kernel == "Eight" and avx512:
-                        # Keep the two-round portable schedule on narrower targets.
-                        # Use Lake's module settings, changing only the inlining threshold.
+                    if kernel in options:
+                        # Keep Lake's module name, package and imports.
                         setup = source.with_suffix(".setup.json")
-                        source = Path(tmp) / "Eight.c"
-                        lean = Path(__file__).resolve().parents[2] / "HashSigTools/Fast/Eight.lean"
-                        subprocess.run([prefix / "bin/lean", f"--setup={setup}", "-Dcompiler.small=50000",
+                        source = Path(tmp) / f"{kernel}.c"
+                        lean = Path(__file__).resolve().parents[2] / "HashSigTools/Fast" / f"{kernel}.lean"
+                        subprocess.run([prefix / "bin/lean", f"--setup={setup}", options[kernel],
                                         "-c", source, lean], check=True)
                     subprocess.run(["leanc", "-c", str(source), "-o", str(obj), "-O3", "-DNDEBUG",
                                     "-DLEAN_EXPORTING", "-fPIC", "-ffunction-sections", "-fdata-sections",

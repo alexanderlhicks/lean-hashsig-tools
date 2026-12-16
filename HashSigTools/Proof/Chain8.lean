@@ -38,7 +38,10 @@ theorem run_eq (ts : Eight Packed) (vs : Eight Node18) (start count : Nat) :
 theorem batch8_eq (t : Nat → Packed) (steps j : Nat) (xs : Eight Node18) :
     batch8 t steps j xs =
       ⟨batch4 t steps j xs.lo, batch4 t steps (j + 4) xs.hi⟩ := by
-  simp only [batch8, batch4, run_eq, Chain18.run_eq, Eight.zipWith]
+  unfold batch8
+  split
+  · simp only [batch4, run_eq, Chain18.run_eq, Eight.zipWith]
+  · rfl
 
 theorem consume_eq {α : Type}
     (four : Nat → Four Node18 → Four Node18) (eight : Nat → Eight Node18 → Eight Node18)

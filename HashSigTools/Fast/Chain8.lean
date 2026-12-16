@@ -1,5 +1,7 @@
 module
 
+meta import HashSigTools.Fast.ChainOptions
+meta import Lean.Elab.Term.TermElabM
 public import HashSigTools.Fast.Eight
 public import HashSigTools.Fast.ShakeChains
 
@@ -42,8 +44,14 @@ def run (ts : Eight Packed) (vs : Eight Node18) (start count : Nat) : Eight Node
 def batch4 (t : Nat → Packed) (steps j : Nat) (xs : Four Node18) : Four Node18 :=
   Chain18.run (templates t j) xs 0 steps
 
+/-- Build-time choice. Keeping the switch opaque ensures the proof covers
+both schedules regardless of the host used to check the library. -/
+opaque eightChains : Bool := by_elab
+  return Lean.toExpr ((← Lean.getOptions).getBool `hashsig.eightChains false)
+
 def batch8 (t : Nat → Packed) (steps j : Nat) (xs : Eight Node18) : Eight Node18 :=
-  run ⟨templates t j, templates t (j + 4)⟩ xs 0 steps
+  if eightChains then run ⟨templates t j, templates t (j + 4)⟩ xs 0 steps
+  else ⟨batch4 t steps j xs.lo, batch4 t steps (j + 4) xs.hi⟩
 
 /-- Two nine-lane SHAKE groups give eight 18-byte nodes. Emit in the original
 order. A final unpaired group uses the four-way kernel. -/
