@@ -16,19 +16,28 @@ def main():
     bindir = Path(".lake/build/bin")
     # Use Lake's exact dependency closure and link flags. Compile the same generated C,
     # without editing Lake's objects or affecting subsequent portable builds.
-    args = (bindir / "fast.rsp").read_text().splitlines()
-    kernel, = [arg for arg in args if arg.strip('"').endswith("/HashSigTools/Fast/Four.c.o.export")]
-    source = Path(kernel.strip('"').removesuffix(".o.export"))
-    arch = ["-march=native", "-mprefer-vector-width=256"] if platform.machine() == "x86_64" else ["-mcpu=native"]
+    widths = {"Four": 256, "Eight": 512}
     with tempfile.TemporaryDirectory(dir=bindir) as tmp:
-        obj = Path(tmp) / "Four.o"
-        subprocess.run(["leanc", "-c", str(source), "-o", str(obj), "-O3", "-DNDEBUG",
-                        "-DLEAN_EXPORTING", "-fPIC", "-ffunction-sections", "-fdata-sections",
-                        *arch, "-mllvm", "-slp-threshold=-1000",
-                        "-mllvm", "-slp-recursion-max-depth=24"], check=True)
+        objects = {}
         for name in targets:
             args = (bindir / f"{name}.rsp").read_text().splitlines()
-            args[args.index(kernel)] = f'"{obj}"'
+            for kernel, width in widths.items():
+                suffix = f"/HashSigTools/Fast/{kernel}.c.o.export"
+                matches = [arg for arg in args if arg.strip('"').endswith(suffix)]
+                if not matches:
+                    continue
+                arg, = matches
+                if arg not in objects:
+                    source = Path(arg.strip('"').removesuffix(".o.export"))
+                    obj = Path(tmp) / f"{kernel}.o"
+                    arch = (["-march=native", f"-mprefer-vector-width={width}"]
+                            if platform.machine() == "x86_64" else ["-mcpu=native"])
+                    subprocess.run(["leanc", "-c", str(source), "-o", str(obj), "-O3", "-DNDEBUG",
+                                    "-DLEAN_EXPORTING", "-fPIC", "-ffunction-sections", "-fdata-sections",
+                                    *arch, "-mllvm", "-slp-threshold=-1000",
+                                    "-mllvm", "-slp-recursion-max-depth=24"], check=True)
+                    objects[arg] = f'"{obj}"'
+                args[args.index(arg)] = objects[arg]
             rsp = Path(tmp) / f"{name}-native.rsp"
             rsp.write_text("\n".join(args) + "\n")
             subprocess.run([prefix / "bin/clang", "-o", bindir / f"{name}-native", f"@{rsp}"], check=True)
