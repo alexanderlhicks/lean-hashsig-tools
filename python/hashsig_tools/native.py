@@ -25,6 +25,8 @@ def main():
     if avx512:
         widths["Chain8"] = 512
         options = {"Eight": "-Dcompiler.small=50000", "Chain8": "-Dweak.hashsig.eightChains=true"}
+    print("WOTS chain batches: eight-way (AVX-512, Chain8 re-elaborated with hashsig.eightChains)"
+          if avx512 else "WOTS chain batches: four-way (no AVX-512)", flush=True)
     with tempfile.TemporaryDirectory(dir=bindir) as tmp:
         objects = {}
         for name in targets:
