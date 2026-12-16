@@ -24,3 +24,10 @@ python3 scripts/vendor.py /path/to/lean-sphincs-faster/formal --rev COMMIT
 Run the same command with `--check` in place of `--rev COMMIT` to compare a consumer's files with its pin. Build, run the import guards, and replay the corpora in both consumers before committing the updates.
 
 The shared code originated in the two signature repositories. It retains the dual MIT and Apache 2.0 licensing of their source.
+
+[Tree8](HashSigTools/Fast/Tree8.lean) consumes two batches of WOTS leaves
+per eight parent hashes. The caller can keep entire rows for a reusable
+tree or select one sibling per row for a single authentication path. At
+eight nodes, control returns to the scheme's small-tree code. The
+[proof](HashSigTools/Proof/Tree8.lean) relates both modes to scalar parent
+hashes and array lookups, given the scheme's leaf and parent addresses.
