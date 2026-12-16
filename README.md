@@ -5,7 +5,8 @@ Shared Lean and Python code for `lean-xmss-faster` and `lean-sphincs-faster`.
 - `HashSigTools.Reference` implements Keccak-f, Keccak-256 and SHAKE256. These modules import only Init and one another.
 - `HashSigTools.Fast` implements the packed permutation and the array-backed Keccak-256 and SHAKE256 sponges. `HashSigTools.Proof` proves equality to the readable functions in Init, from the lanes of one round up to the full permutation and sponge.
 - `HashSigTools.Runner` uses Lean's JSON and compiler modules for the line protocol and import audit. The reference executable imports the protocol and readable hashes. The import audit runs separately and rejects fast imports from the reference graph.
-- `python/hashsig_tools` provides the persistent native runner client, mutation helpers, and campaign replay and reporting. Each consumer owns its scheme's mutations, exit classification, and comparator adapters.
+- `python/hashsig_tools` provides the persistent native runner client, mutation helpers, and campaign replay and reporting. Each consumer owns its scheme's mutations, exit classification, and verifier comparator adapters.
+- `hashsig_tools.benchmark` times a consumer's native runner. From its `formal` directory, use `PYTHONPATH=vendor/hashsig-tools/python python3 -m hashsig_tools.benchmark --help`. The optional leanVM comparison checks the signing public key and every signature against the 0.23.0 C ABI.
 
 Build the Lean package with `lake build`. Lake has no package dependencies here.
 
