@@ -30,7 +30,8 @@ def main():
         # XMSS fuses two groups of Keccak rounds at each WOTS step boundary.
         # This module is absent from the SPHINCS link closure.
         widths["Fast/Chains3"] = 512
-        options = {"Eight": "-Dcompiler.small=50000", "Chain8": "-Dweak.hashsig.eightChains=true"}
+        options = {"Eight": "-Dcompiler.small=50000", "Chains3": "-Dcompiler.small=50000",
+                   "Chain8": "-Dweak.hashsig.eightChains=true"}
     print("WOTS chain batches: eight-way (AVX-512, Chain8 re-elaborated with hashsig.eightChains)"
           if avx512 else "WOTS chain batches: four-way (no AVX-512)", flush=True)
     with tempfile.TemporaryDirectory(dir=bindir) as tmp:
@@ -61,7 +62,9 @@ def main():
                         # Keep Lake's module name, package and imports.
                         setup = source.with_suffix(".setup.json")
                         source = Path(tmp) / f"{kernel}.c"
-                        lean = Path(__file__).resolve().parents[2] / f"{module}.lean"
+                        lean = Path(f"{module}.lean")
+                        if module.startswith("HashSigTools/"):
+                            lean = Path(__file__).resolve().parents[2] / lean
                         subprocess.run([prefix / "bin/lean", f"--setup={setup}", options[kernel],
                                         "-c", source, lean], check=True)
                     subprocess.run(["leanc", "-c", str(source), "-o", str(obj), "-O3", "-DNDEBUG",
