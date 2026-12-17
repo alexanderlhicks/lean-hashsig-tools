@@ -18,3 +18,5 @@ jobs:
           build: true
           use-mathlib-cache: false
       - run: python3 -m compileall -q python scripts
+      # Keep the standalone SIMD experiment compiling, proved and agreeing with the full kernels.
+      - run: bash experiments/simd/build.sh && .lake/build/simd/portable/bench
