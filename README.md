@@ -31,3 +31,9 @@ tree or select one sibling per row for a single authentication path. At
 eight nodes, control returns to the scheme's small-tree code. The
 [proof](HashSigTools/Proof/Tree8.lean) relates both modes to scalar parent
 hashes and array lookups, given the scheme's leaf and parent addresses.
+
+## SIMD experiment
+
+The [three-lane benchmark](experiments/simd/README.md) checks whether
+discarding unused Keccak outputs speeds up batches of three-step XMSS
+chains. It builds separately from both consumers.
