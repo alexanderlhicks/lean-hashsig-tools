@@ -1,6 +1,6 @@
 # Three output lanes for batched WOTS chains
 
-A chain step consumes 18 digest bytes. The candidates in
+A chain step consumes 20 digest bytes. The candidates in
 [ProjectFour.lean](ProjectFour.lean) and [ProjectEight.lean](ProjectEight.lean)
 run all 24 Keccak rounds, keep three 64-bit words per input and zero
 the other 22. Placing this projection inside the last group of rounds
@@ -11,7 +11,7 @@ squeezing needs the full state.
 Each module proves `permuteWideThree_eq` for every interleaved state.
 [Bench.lean](Bench.lean) proves that both widths give the same packed
 chain endpoints as the full-output kernels and connects the configured
-width to `Leaf8.endpoints8` with three steps. These proofs cover Lean
+width to `Chain8.batch8` with three steps. These proofs cover Lean
 functions. The generated vector instructions are checked by comparing
 results at runtime.
 
@@ -31,13 +31,16 @@ vectorization settings. The native build uses the host CPU and enables
 the larger eight-round body on AVX-512. Each executable forces both
 widths, independent of the consumer's choice.
 
-One timed sample runs 2,304 three-step chains in groups of eight. Each
-group feeds its results into the next, cycling through 72 chain addresses.
+One timed sample runs 1,280 three-step chains in groups of eight. Each
+group feeds its results into the next, cycling through 40 chain addresses.
 The benchmark compares every prefix of the first cycle, then checks the
-final packed result of each timed pair outside the timer. After one
+final nodes of each timed pair outside the timer. After one
 warm-up pair it alternates execution order for 100 pairs.
 
 ## Measurements
+
+These measurements predate the move to 20-byte nodes. They used 18-byte
+nodes and 2,304 chains per sample.
 
 On a shared x86-64 VM with AVX-512 and Lean 4.36.0, each build ran 16
 times pinned in turn to CPUs 4, 16, 22, 25, 25, 22, 16 and 4, twice.
