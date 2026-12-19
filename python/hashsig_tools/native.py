@@ -25,6 +25,12 @@ def main():
               "HashSigTools/Fast/Eight": 512}
     # The same Lean proof covers both values of the chain batch option.
     options = {}
+    # A scheme lists its own eight-lane modules, such as SPHINCS's FORS trees, one per line.
+    kernels = Path("native-kernels.txt")
+    if kernels.exists():
+        for line in kernels.read_text().splitlines():
+            if line.strip() and not line.startswith("#"):
+                widths[line.strip()] = 512
     if avx512:
         widths["HashSigTools/Fast/Chain8"] = 512
         options = {"Eight": "-Dcompiler.small=50000", "Chain8": "-Dweak.hashsig.eightChains=true"}

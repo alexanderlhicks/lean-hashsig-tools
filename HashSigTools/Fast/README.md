@@ -96,7 +96,7 @@ whether or not it is used.
 ## The CPU-specific build
 
 `python3 -m hashsig_tools.native` builds `fast-native` from Lake's own link arguments, replacing
-the objects of at most five modules and leaving Lake's build untouched:
+the objects of at most five of its modules, plus any the scheme lists, and leaving Lake's build untouched:
 
 - [Keccak.lean](Keccak.lean): the scalar permutation, recompiled with `-march=native` only, so the
   compiler can use native rotates and AND-NOT (`rorx`, `andn` on x86). The SLP vectorizer is not
@@ -114,6 +114,11 @@ the objects of at most five modules and leaving Lake's build untouched:
   `hashsig.eightChains=true`, so `Chain8.eightChains` evaluates to `true` and `batch8` takes the
   eight-way schedule, then compiled with 512-bit vectors. Elsewhere it keeps Lake's object and the
   four-way schedule.
+- Any module named in `native-kernels.txt` in the scheme's Lake package root, one per line:
+  recompiled with `-march=native`, 512-bit vectors and the SLP vectorizer forced on, without
+  re-elaboration. These are scheme modules that keep eight hashes in vector lanes, such as
+  SPHINCS's FORS trees; the build copies each input template and reads each digest, and that copy
+  vectorizes.
 
 The script prints which chain schedule it selected. On a host without AVX-512, `fast-native`
 runs the same Lean definitions as `fast`. On an AVX-512 host it runs one different definition,
