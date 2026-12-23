@@ -18,5 +18,7 @@ jobs:
           build: true
           use-mathlib-cache: false
       - run: python3 -m compileall -q python scripts
+      # The generated squeeze rows match their generator.
+      - run: PYTHONPATH=python python3 -m hashsig_tools.squeeze8_layout "$RUNNER_TEMP/Squeeze8.lean" && diff "$RUNNER_TEMP/Squeeze8.lean" HashSigTools/Fast/Squeeze8.lean
       # Keep the standalone SIMD experiment compiling, proved and agreeing with the full kernels.
       - run: bash experiments/simd/build.sh && .lake/build/simd/portable/bench
